@@ -69,6 +69,13 @@ final class TunnelManager {
         states[tunnelID] = .stopped
     }
 
+    func stopAll() {
+        for (id, process) in processes {
+            process.stop()
+            states[id] = .stopped
+        }
+    }
+
     func restart(tunnelID: UUID) {
         guard let tunnel = try? repository.fetchTunnel(id: tunnelID) else { return }
         stop(tunnelID: tunnelID)
@@ -79,7 +86,7 @@ final class TunnelManager {
     }
 
     func retry(tunnelID: UUID) {
-        guard let tunnel = try? repository.fetchTunnel(id: tunnelID), tunnel.isEnabled else { return }
+        guard let tunnel = try? repository.fetchTunnel(id: tunnelID) else { return }
         start(tunnel: tunnel)
     }
 
@@ -87,8 +94,9 @@ final class TunnelManager {
     func reconnectActive() {
         for (id, state) in states {
             switch state {
-            case .connected, .connecting, .reconnecting:
-                guard let tunnel = try? repository.fetchTunnel(id: id), tunnel.isEnabled else { continue }
+            case .connected, .connecting, .reconnecting, .failed:
+                // Once explicitly started, a tunnel stays supervised until the user stops it.
+                guard let tunnel = try? repository.fetchTunnel(id: id) else { continue }
                 start(tunnel: tunnel)
             default:
                 break

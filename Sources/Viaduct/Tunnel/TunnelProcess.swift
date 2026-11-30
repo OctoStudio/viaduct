@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 enum TunnelState: Equatable {
@@ -86,9 +87,11 @@ final class TunnelProcess: ObservableObject {
             await self?.readStderr(pipe: stderrPipe, tunnel: tunnel)
         }
 
-        // After a brief window, if still running assume connected
+        // After ConnectTimeout + buffer, if the process is still running assume the tunnel is up.
+        // ConnectTimeout=10 so we wait 12s — long enough to avoid falsely showing Connected
+        // for a connection that is still negotiating or about to fail.
         connectedTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            try? await Task.sleep(for: .seconds(12))
             guard let self, !Task.isCancelled, case .connecting = self.state, self.process?.isRunning == true else { return }
             self.transition(to: .connected)
         }
@@ -110,9 +113,13 @@ final class TunnelProcess: ObservableObject {
         if lower.contains("permission denied") {
             let agentBased = tunnel.authMethod == .onePasswordAgent || tunnel.authMethod == .systemAgent
             if agentBased {
-                // Agent may be locked/missing key — transient, keep retrying
+                // Agent may be locked — transient, keep retrying.
+                // Activate 1Password so it can present its unlock/biometric prompt.
                 let agentName = tunnel.authMethod == .onePasswordAgent ? "1Password" : "SSH agent"
-                lastError = "Authentication failed — check \(agentName) has the right key"
+                lastError = "Authentication failed — \(agentName) may need to be unlocked"
+                if tunnel.authMethod == .onePasswordAgent {
+                    activateOnePassword()
+                }
             } else {
                 permanentFailure = true
                 let err = "Authentication failed: Permission denied"
@@ -124,7 +131,7 @@ final class TunnelProcess: ObservableObject {
             let err = "Host key verification failed for \(tunnel.host)"
             lastError = err
             transition(to: .failed(err))
-        } else if lower.contains("bind: address already in use") {
+        } else if SSHProcessErrorParser.isAddressAlreadyInUse(line) {
             permanentFailure = true
             let err = "Local port \(tunnel.localPort.map(String.init) ?? "?") already in use"
             lastError = err
@@ -167,7 +174,8 @@ final class TunnelProcess: ObservableObject {
         reconnectTask = Task { @MainActor [weak self] in
             try? await Task.sleep(for: .seconds(delay))
             guard let self, !self.manualStop, !self.permanentFailure, !Task.isCancelled else { return }
-            guard let fresh = try? self.repository.fetchTunnel(id: self.tunnelID), fresh.isEnabled else { return }
+            // A persisted enable flag must not cancel supervision of a tunnel the user started.
+            guard let fresh = try? self.repository.fetchTunnel(id: self.tunnelID) else { return }
             self.launch(tunnel: fresh)
         }
     }
@@ -204,6 +212,26 @@ final class TunnelProcess: ObservableObject {
             }()
             try? repository.appendEvent(ConnectionEvent(tunnelID: tunnelID, event: kind, message: msg))
         }
+    }
+}
+
+// MARK: - 1Password unlock helper
+
+@MainActor
+private func activateOnePassword() {
+    // Bring 1Password to the front so it can present its biometric / unlock prompt.
+    // Try the bundle ID for 1Password 8; fall back to opening via URL scheme.
+    let bundleID = "com.1password.1password"
+    if let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
+        app.activate(options: .activateIgnoringOtherApps)
+    } else {
+        NSWorkspace.shared.open(URL(string: "onepassword:")!)
+    }
+}
+
+enum SSHProcessErrorParser {
+    static func isAddressAlreadyInUse(_ line: String) -> Bool {
+        line.localizedCaseInsensitiveContains("address already in use")
     }
 }
 

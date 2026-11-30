@@ -142,6 +142,7 @@ struct SSHCommandBuilderTests {
         let args = SSHCommandBuilder.buildArguments(for: t)
         #expect(args.contains("ServerAliveInterval=15"))
         #expect(args.contains("ServerAliveCountMax=3"))
+        #expect(args.contains("ConnectTimeout=10"))
         #expect(args.contains("ExitOnForwardFailure=yes"))
     }
 

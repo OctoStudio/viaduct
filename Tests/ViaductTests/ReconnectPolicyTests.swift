@@ -44,3 +44,15 @@ struct ReconnectPolicyTests {
         #expect(policy.delay == 10.0)
     }
 }
+
+@Suite("SSH process errors")
+struct SSHProcessErrorParserTests {
+    @Test func recognizesOpenSSHBindConflict() {
+        let line = "bind [127.0.0.1]:8890: Address already in use"
+        #expect(SSHProcessErrorParser.isAddressAlreadyInUse(line))
+    }
+
+    @Test func ignoresUnrelatedErrors() {
+        #expect(!SSHProcessErrorParser.isAddressAlreadyInUse("ssh: connect to host example.com port 22: Connection refused"))
+    }
+}

@@ -52,10 +52,14 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 }
 
+@MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBarController: StatusBarController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Unit tests use the application as their host. Do not start real user tunnels there.
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+
         AppSettings.registerDefaults()
         NSApp.setActivationPolicy(.accessory)
         _ = appDatabase
@@ -70,6 +74,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        TunnelManager.shared.stopAll()
+    }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if !flag { Task { @MainActor in WindowManager.shared.openMain() } }

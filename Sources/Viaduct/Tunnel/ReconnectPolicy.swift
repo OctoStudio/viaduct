@@ -5,7 +5,7 @@ struct ReconnectPolicy {
     let base: TimeInterval
     let cap: TimeInterval
 
-    init(base: TimeInterval = 1.0, cap: TimeInterval = 60.0) {
+    init(base: TimeInterval = 1.0, cap: TimeInterval = 15.0) {
         self.base = base
         self.cap = cap
     }

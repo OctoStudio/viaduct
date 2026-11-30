@@ -8,6 +8,7 @@ struct SSHCommandBuilder {
         args += ["-N"]
         args += ["-o", "ServerAliveInterval=15"]
         args += ["-o", "ServerAliveCountMax=3"]
+        args += ["-o", "ConnectTimeout=10"]
         args += ["-o", "ExitOnForwardFailure=yes"]
         args += ["-o", "StrictHostKeyChecking=\(tunnel.strictHostChecking.rawValue)"]
         if tunnel.authMethod != .keychainPassphrase {
