@@ -86,8 +86,7 @@ final class TunnelManager {
     }
 
     func retry(tunnelID: UUID) {
-        guard let tunnel = try? repository.fetchTunnel(id: tunnelID) else { return }
-        start(tunnel: tunnel)
+        restart(tunnelID: tunnelID)
     }
 
     // Called by NetworkMonitor / SleepWakeMonitor
