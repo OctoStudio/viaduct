@@ -86,6 +86,12 @@ final class TunnelManager {
     }
 
     func retry(tunnelID: UUID) {
+        // For 1Password tunnels, activate immediately so the unlock prompt appears
+        // before SSH even starts — no waiting for a failure to be detected.
+        if let tunnel = try? repository.fetchTunnel(id: tunnelID),
+           tunnel.authMethod == .onePasswordAgent {
+            activateOnePassword()
+        }
         restart(tunnelID: tunnelID)
     }
 

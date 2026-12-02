@@ -54,6 +54,12 @@ final class TunnelProcess: ObservableObject {
     private func launch(tunnel: Tunnel) {
         terminateProcess()
 
+        // For 1Password tunnels, activate 1Password now so it can surface its
+        // biometric/unlock prompt at the moment SSH queries the agent socket.
+        if tunnel.authMethod == .onePasswordAgent {
+            activateOnePassword()
+        }
+
         let args = SSHCommandBuilder.buildArguments(for: tunnel)
         let env = SSHCommandBuilder.buildEnvironment(for: tunnel)
 
@@ -110,9 +116,13 @@ final class TunnelProcess: ObservableObject {
     private func parseStderrLine(_ line: String, tunnel: Tunnel) {
         let lower = line.lowercased()
 
-        if lower.contains("permission denied") {
+        let agentRefused = lower.contains("agent refused operation")
+            || lower.contains("sign_and_send_pubkey")
+            || lower.contains("no identities")
+
+        if lower.contains("permission denied") || agentRefused {
             let agentBased = tunnel.authMethod == .onePasswordAgent || tunnel.authMethod == .systemAgent
-            if agentBased {
+            if agentBased || agentRefused {
                 // Agent may be locked — transient, keep retrying.
                 // Activate 1Password so it can present its unlock/biometric prompt.
                 let agentName = tunnel.authMethod == .onePasswordAgent ? "1Password" : "SSH agent"
@@ -218,12 +228,12 @@ final class TunnelProcess: ObservableObject {
 // MARK: - 1Password unlock helper
 
 @MainActor
-private func activateOnePassword() {
+func activateOnePassword() {
     // Bring 1Password to the front so it can present its biometric / unlock prompt.
     // Try the bundle ID for 1Password 8; fall back to opening via URL scheme.
     let bundleID = "com.1password.1password"
     if let app = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first {
-        app.activate(options: .activateIgnoringOtherApps)
+        app.activate()
     } else {
         NSWorkspace.shared.open(URL(string: "onepassword:")!)
     }
