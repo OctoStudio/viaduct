@@ -197,6 +197,16 @@ final class TunnelProcess: ObservableObject {
         connectedTask = nil
         if let proc = process, proc.isRunning {
             proc.terminate()
+            // Wait for ssh to release its forwarded ports, or a relaunch fails
+            // with "Address already in use". Normally takes a few milliseconds.
+            let deadline = Date().addingTimeInterval(1)
+            while proc.isRunning && Date() < deadline {
+                usleep(10_000)
+            }
+            if proc.isRunning {
+                kill(proc.processIdentifier, SIGKILL)
+                proc.waitUntilExit()
+            }
         }
         process = nil
     }

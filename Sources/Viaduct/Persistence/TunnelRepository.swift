@@ -20,7 +20,7 @@ struct TunnelRepository {
 
     func fetchTunnel(id: UUID) throws -> Tunnel? {
         try db.read { db in
-            try Tunnel.fetchOne(db, key: id.uuidString)
+            try Tunnel.fetchOne(db, key: id)
         }
     }
 
@@ -40,7 +40,7 @@ struct TunnelRepository {
 
     func deleteTunnel(id: UUID) throws {
         try db.write { db in
-            _ = try Tunnel.deleteOne(db, key: id.uuidString)
+            _ = try Tunnel.deleteOne(db, key: id)
         }
     }
 
@@ -56,7 +56,7 @@ struct TunnelRepository {
         try db.read { db in
             let request = Tag
                 .joining(required: Tag.hasMany(TunnelTag.self, using: ForeignKey(["tagID"]))
-                    .filter(TunnelTag.Columns.tunnelID == tunnelID.uuidString))
+                    .filter(TunnelTag.Columns.tunnelID == tunnelID))
             return try request.fetchAll(db)
         }
     }
@@ -72,10 +72,8 @@ struct TunnelRepository {
 
             var result: [UUID: [Tag]] = [:]
             for row in rows {
-                guard
-                    let tunnelID = UUID(uuidString: row["tunnelID"]),
-                    let tagID = UUID(uuidString: row["id"])
-                else { continue }
+                let tunnelID: UUID = row["tunnelID"]
+                let tagID: UUID = row["id"]
 
                 result[tunnelID, default: []].append(Tag(
                     id: tagID,
@@ -95,7 +93,7 @@ struct TunnelRepository {
 
     func setTags(_ tagIDs: [UUID], forTunnel tunnelID: UUID) throws {
         try db.write { db in
-            try TunnelTag.filter(TunnelTag.Columns.tunnelID == tunnelID.uuidString).deleteAll(db)
+            try TunnelTag.filter(TunnelTag.Columns.tunnelID == tunnelID).deleteAll(db)
             for tagID in tagIDs {
                 try TunnelTag(tunnelID: tunnelID, tagID: tagID).insert(db)
             }
@@ -109,7 +107,7 @@ struct TunnelRepository {
             try event.insert(db)
             // Keep only the last 500 events per tunnel
             let count = try ConnectionEvent
-                .filter(ConnectionEvent.Columns.tunnelID == event.tunnelID.uuidString)
+                .filter(ConnectionEvent.Columns.tunnelID == event.tunnelID)
                 .fetchCount(db)
             if count > 500 {
                 try db.execute(sql: """
@@ -123,8 +121,8 @@ struct TunnelRepository {
                         LIMIT ?
                       )
                     """, arguments: [
-                        event.tunnelID.uuidString,
-                        event.tunnelID.uuidString,
+                        event.tunnelID,
+                        event.tunnelID,
                         count - 500
                     ])
             }
@@ -134,7 +132,7 @@ struct TunnelRepository {
     func fetchRecentEvents(tunnelID: UUID, limit: Int = 100) throws -> [ConnectionEvent] {
         try db.read { db in
             try ConnectionEvent
-                .filter(ConnectionEvent.Columns.tunnelID == tunnelID.uuidString)
+                .filter(ConnectionEvent.Columns.tunnelID == tunnelID)
                 .order(ConnectionEvent.Columns.timestamp.desc)
                 .limit(limit)
                 .fetchAll(db)

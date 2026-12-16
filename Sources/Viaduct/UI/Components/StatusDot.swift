@@ -72,35 +72,17 @@ struct TrafficLights: View {
 struct StatusDot: View {
     let state: TunnelState
     var size: CGFloat = 8
-    @State private var pulse = false
 
     var body: some View {
         ZStack {
             if isPulsing {
-                Circle()
-                    .strokeBorder(dotColor.opacity(0.7), lineWidth: 1.5)
-                    .scaleEffect(pulse ? 1.8 : 0.5)
-                    .opacity(pulse ? 0 : 0.8)
-                    .animation(
-                        .easeOut(duration: 1.4).repeatForever(autoreverses: false),
-                        value: pulse
-                    )
+                PulseRing(color: NSColor(dotColor))
             }
             Circle()
                 .fill(dotColor)
                 .shadow(color: dotColor.opacity(isConnected ? 0.28 : 0), radius: 2)
         }
         .frame(width: size, height: size)
-        .onAppear { pulse = isPulsing }
-        .onChange(of: isPulsing) { _, v in
-            pulse = false
-            if v {
-                Task { @MainActor in
-                    try? await Task.sleep(for: .milliseconds(50))
-                    pulse = true
-                }
-            }
-        }
     }
 
     var dotColor: Color {
@@ -123,6 +105,80 @@ struct StatusDot: View {
         case .connecting, .reconnecting: return true
         default: return false
         }
+    }
+}
+
+// Animated by Core Animation in the render server. A SwiftUI `repeatForever`
+// animation re-renders the window on the main thread every frame.
+private struct PulseRing: NSViewRepresentable {
+    let color: NSColor
+
+    func makeNSView(context: Context) -> PulseRingView { PulseRingView() }
+
+    func updateNSView(_ view: PulseRingView, context: Context) {
+        view.color = color
+    }
+}
+
+private final class PulseRingView: NSView {
+    private let ring = CAShapeLayer()
+
+    var color: NSColor = .clear {
+        didSet { needsLayout = true }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layer?.masksToBounds = false
+        ring.fillColor = nil
+        ring.lineWidth = 1.5
+        ring.opacity = 0
+        layer?.addSublayer(ring)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func layout() {
+        super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        ring.frame = bounds
+        ring.path = CGPath(ellipseIn: bounds.insetBy(dx: 0.75, dy: 0.75), transform: nil)
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            ring.strokeColor = color.withAlphaComponent(0.7).cgColor
+        }
+        CATransaction.commit()
+        startAnimating()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        startAnimating()
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        needsLayout = true
+    }
+
+    private func startAnimating() {
+        guard window != nil, ring.animation(forKey: "pulse") == nil else { return }
+        let scale = CABasicAnimation(keyPath: "transform.scale")
+        scale.fromValue = 0.5
+        scale.toValue = 1.8
+        let fade = CABasicAnimation(keyPath: "opacity")
+        fade.fromValue = 0.8
+        fade.toValue = 0
+        let group = CAAnimationGroup()
+        group.animations = [scale, fade]
+        group.duration = 1.4
+        group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        group.repeatCount = .infinity
+        group.isRemovedOnCompletion = false
+        ring.add(group, forKey: "pulse")
     }
 }
 

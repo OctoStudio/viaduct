@@ -40,6 +40,7 @@
 		ED4A5BBC553EBEBAFA69D002 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = 601110B430235BA19F0F500E /* GRDB */; };
 		F815DFD741B8C88EA44E3D96 /* StatusDot.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0498D4626CC5E14F805552F2 /* StatusDot.swift */; };
 		FA4F4A5B4C56EB328D0EC1B8 /* OnePasswordAgent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8B6EC62A4DA5A2652303E608 /* OnePasswordAgent.swift */; };
+		FBB5313FBC7E557E87BBA1F5 /* TunnelRepositoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67946461DD585385A99DD572 /* TunnelRepositoryTests.swift */; };
 		FE39D2F22AEC1C4C331CDB1E /* ViaductApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C732B6840A856859DE0CEA5A /* ViaductApp.swift */; };
 /* End PBXBuildFile section */
 
@@ -66,6 +67,7 @@
 		6391041B206F93DF21EFB899 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		63CF0C66D4D9D8BAB67B372A /* WindowManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowManager.swift; sourceTree = "<group>"; };
 		65BBED9C2C7821F1EE7AC899 /* TunnelRepository.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelRepository.swift; sourceTree = "<group>"; };
+		67946461DD585385A99DD572 /* TunnelRepositoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TunnelRepositoryTests.swift; sourceTree = "<group>"; };
 		685C7A0ADB8A8F5B61752F9E /* SSHCommandBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHCommandBuilder.swift; sourceTree = "<group>"; };
 		6C123C710616123158E22010 /* Database.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Database.swift; sourceTree = "<group>"; };
 		771FB0FA2AB436F06FF67696 /* UpdateChecker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateChecker.swift; sourceTree = "<group>"; };
@@ -155,6 +157,7 @@
 			children = (
 				4DE76774873B4DDA97708781 /* ReconnectPolicyTests.swift */,
 				2BDAA085418231058536EACF /* SSHCommandBuilderTests.swift */,
+				67946461DD585385A99DD572 /* TunnelRepositoryTests.swift */,
 			);
 			name = ViaductTests;
 			path = Tests/ViaductTests;
@@ -386,6 +389,7 @@
 			files = (
 				2B8B9FBF9249D7E003DF5C03 /* ReconnectPolicyTests.swift in Sources */,
 				CC22BB141D4A55598DFEF2B8 /* SSHCommandBuilderTests.swift in Sources */,
+				FBB5313FBC7E557E87BBA1F5 /* TunnelRepositoryTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

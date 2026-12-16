@@ -21,7 +21,7 @@ let appDatabase: DatabaseQueue = {
     return queue
 }()
 
-private func runMigrations(_ db: DatabaseQueue) throws {
+func runMigrations(_ db: DatabaseQueue) throws {
     var migrator = DatabaseMigrator()
 
     migrator.registerMigration("v1_initial") { db in
